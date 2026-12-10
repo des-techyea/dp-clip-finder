@@ -24,4 +24,4 @@ jobs:
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "${GITHUB_REF_NAME}" release/DP-Clip-Finder-*.zip release/update-manifest.json release/update-manifest.json.sig --title "DP Clip Finder ${GITHUB_REF_NAME#v}" --notes-file release/notes.md
+        run: gh release view "${GITHUB_REF_NAME}" >/dev/null 2>&1 && { gh release upload "${GITHUB_REF_NAME}" release/DP-Clip-Finder-*.zip release/update-manifest.json release/update-manifest.json.sig --clobber; gh release edit "${GITHUB_REF_NAME}" --title "DP Clip Finder ${GITHUB_REF_NAME#v}" --notes-file release/notes.md; } || gh release create "${GITHUB_REF_NAME}" release/DP-Clip-Finder-*.zip release/update-manifest.json release/update-manifest.json.sig --title "DP Clip Finder ${GITHUB_REF_NAME#v}" --notes-file release/notes.md

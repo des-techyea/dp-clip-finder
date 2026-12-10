@@ -1,0 +1,27 @@
+name: Release
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: The tag must match the version
+        run: |
+          V=$(node -p "require('./app/payload.json').version")
+          if [ "v$V" != "${GITHUB_REF_NAME}" ]; then echo "Tag ${GITHUB_REF_NAME} does not match app/payload.json version v$V"; exit 1; fi
+      - name: Check the code
+        run: for f in $(find app -name '*.js' -not -path '*/node_modules/*'); do node --check "$f" || exit 1; done
+      - name: Build and sign
+        env:
+          CF_SIGNING_KEY: ${{ secrets.CF_SIGNING_KEY }}
+        run: node scripts/make-release.mjs
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "${GITHUB_REF_NAME}" release/DP-Clip-Finder-*.zip release/update-manifest.json release/update-manifest.json.sig --title "DP Clip Finder ${GITHUB_REF_NAME#v}" --notes-file release/notes.md

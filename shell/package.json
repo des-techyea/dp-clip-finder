@@ -1,0 +1,8 @@
+{
+  "name": "dp-clip-finder",
+  "productName": "DP Clip Finder",
+  "version": "1.0.0",
+  "description": "Find any clip in your videos. DPtoolkit's look.",
+  "main": "main.js",
+  "private": true
+}

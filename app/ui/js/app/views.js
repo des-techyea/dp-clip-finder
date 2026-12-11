@@ -148,16 +148,14 @@
   function updates() {
     const kv = h("div", { class: "kv" });
     const status = h("div", { class: "hint", style: { margin: "2px 0 6px" } });
-    const repoIn = h("input", { class: "input mono", type: "text", placeholder: "yourname/clip-finder", spellcheck: "false", autocomplete: "off", style: { minWidth: "230px" } });
     const autoSw = toggle(true, (v) => call("updateSet", { auto: v }));
     const paint = (st) => {
       if (!st) return;
       clear(kv);
       kv.append(h("span", { class: "k" }, "Version"), h("span", { class: "v" }, st.current), h("span", { class: "k" }, "Last checked"), h("span", { class: "v" }, st.lastCheck ? new Date(st.lastCheck).toLocaleString() : "never"));
       if (st.info && ["available", "ready"].includes(st.status)) kv.append(h("span", { class: "k" }, "New version"), h("span", { class: "v" }, st.info.version));
-      const msg = { unconfigured: "No update source yet. Add your GitHub repository below, once.", checking: "Checking…", uptodate: "DP Clip Finder is up to date.", available: "An update is available. The banner at the top has the Update now button.", ready: "The update is ready. Restart to finish it.", downloading: "Downloading…", verifying: "Verifying…", staging: "Preparing…", needs_download: "This update needs a new download of the app (the app itself changed). Get the new download from where you got this one.", error: st.error || "Couldn’t check for updates.", idle: "" }[st.status] || "";
+      const msg = { unconfigured: "Updates aren’t set up in this build.", checking: "Checking…", uptodate: "DP Clip Finder is up to date.", available: "An update is available. The banner at the top has the Update now button.", ready: "The update is ready. Restart to finish it.", downloading: "Downloading…", verifying: "Verifying…", staging: "Preparing…", needs_download: "This update needs a new download of the app (the app itself changed). Get the new download from where you got this one.", error: st.error || "Couldn’t check for updates.", idle: "" }[st.status] || "";
       status.textContent = msg; status.style.color = st.status === "error" ? "var(--err)" : "";
-      if (document.activeElement !== repoIn) repoIn.value = st.repo || "";
       autoSw.set(st.auto);
     };
     L.bus.on("update:state", paint);
@@ -171,8 +169,7 @@
         else if (st.info && st.status === "ready") { closeSettings(); CF.showUpdateCard(Object.assign({}, st.info, { current: st.current }), "ready"); }
       } })), {}),
       status,
-      row("Automatic update checks", "When the app starts and every 30 seconds while it’s open.", autoSw),
-      row("Update source", "The GitHub repository the updates are published in (name/repository). Needed once.", h("div", { class: "row" }, repoIn, button({ label: "Save", class: "btn-sm", onClick: async () => { const st = await call("updateSet", { repo: repoIn.value }); toast(st.repo ? "Update source saved." : "Update source cleared.", { type: "success" }); if (st.repo) call("updateCheck", false); } })), { stack: true }));
+      row("Automatic update checks", "When the app starts and every 30 seconds while it’s open.", autoSw));
   }
   function about() {
     const kv = h("div", { class: "kv" });

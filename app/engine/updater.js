@@ -35,7 +35,7 @@ class Updater {
   prefs() { return readJSON(this.prefsFile, {}); }
   setPrefs(p) { fs.mkdirSync(this.dir, { recursive: true }); fs.writeFileSync(this.prefsFile, JSON.stringify(Object.assign(this.prefs(), p))); }
   repo() {
-    const r = String(this.prefs().repo || this.cfg.repo || '').trim().replace(/^https?:\/\/github\.com\//, '').replace(/\.git$/, '').replace(/\/$/, '');
+    const r = String(this.cfg.repo || '').trim().replace(/^https?:\/\/github\.com\//, '').replace(/\.git$/, '').replace(/\/$/, '');
     return /^[\w.-]+\/[\w.-]+$/.test(r) ? r : null;
   }
   verify(text, sigB64) {

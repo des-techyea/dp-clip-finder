@@ -52,7 +52,7 @@ const api = {
   updateState: () => updater.publicState(),
   updateCheck: (manual) => updater.check({ manual: !!manual }).then(() => updater.publicState()),
   updateInstall: () => updater.install().then(() => updater.publicState()),
-  updateSet: (p) => { const o = {}; if (p && typeof p.repo === 'string') { const r = p.repo.trim().replace(/^https?:\/\/github\.com\//, '').replace(/\.git$/, '').replace(/\/$/, ''); if (r && !/^[\w.-]+\/[\w.-]+$/.test(r)) throw new Error('That isn’t a GitHub repository. It looks like name/repository.'); o.repo = r; } if (p && typeof p.auto === 'boolean') o.auto = p.auto; updater.setPrefs(o); updater.schedule(); updater.set({}); return updater.publicState(); },
+  updateSet: (p) => { const o = {}; if (false) { const r = p.repo.trim().replace(/^https?:\/\/github\.com\//, '').replace(/\.git$/, '').replace(/\/$/, ''); if (r && !/^[\w.-]+\/[\w.-]+$/.test(r)) throw new Error('That isn’t a GitHub repository. It looks like name/repository.'); o.repo = r; } if (p && typeof p.auto === 'boolean') o.auto = p.auto; updater.setPrefs(o); updater.schedule(); updater.set({}); return updater.publicState(); },
   updateRestart: () => { setTimeout(() => { app.relaunch(); app.quit(); }, 150); return true; },
   // step 1
   pickRefs: async () => { const f = await pick('refs', 'What are you looking for?'); return f.length ? finder.addRefs(f) : 0; },

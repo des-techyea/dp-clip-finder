@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+## [1.0.4] - 2026-12-11
+- The update source is built in; no GitHub name needs to be entered in Settings anymore.
+
 ## [1.0.3] - 2026-12-11
 - New DP logo (top bar, key screen and Dock).
 

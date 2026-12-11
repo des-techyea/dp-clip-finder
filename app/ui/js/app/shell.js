@@ -58,7 +58,7 @@
     }
     live = h("div", { class: "live" }, h("span", { class: "sb-dot" }), h("span", { class: "live-t" }, "Ready"));
     const top = h("header", { class: "topbar" },
-      h("div", { class: "brand", tip: "DP Clip Finder" }, ico("logo", 16)),
+      h("div", { class: "brand", tip: "DP Clip Finder" }, h("img", { class: "brand-img", src: "icon.png", alt: "" })),
       h("div", { class: "brand-name" }, "DP ", h("b", null, "Clip Finder")),
       tabs, h("div", { class: "spacer" }), live,
       button({ icon: "question", kind: "ghost", tip: "Tour", onClick: () => CF.tour.start() }),

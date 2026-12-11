@@ -2,8 +2,9 @@
 
 ## [Unreleased]
 
-## [1.0.1] - 2026-12-11
+## [1.0.2] - 2026-12-11
 - New DP logo in the top bar and on the key screen.
+- Looks for updates every 30 seconds; the update banner appears by itself.
 
 ## [1.0.0] - 2026-12-10
 - First version.

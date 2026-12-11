@@ -56,6 +56,7 @@ class Updater {
           return resolve(this.get(new URL(res.headers.location, url).toString(), o, hops + 1));
         }
         if (res.statusCode !== 200) { res.resume(); return reject(Object.assign(new Error('HTTP ' + res.statusCode), { status: res.statusCode })); }
+        if (o.onHeaders) o.onHeaders(res.headers);
         const total = +res.headers['content-length'] || 0; let got = 0;
         if (o.toFile) {
           fs.mkdirSync(path.dirname(o.toFile), { recursive: true });
@@ -78,11 +79,21 @@ class Updater {
     const r = this.repo();
     if (!r) { this.set({ status: 'unconfigured', error: null }); if (opts.manual) throw new Error('No update source is set. Add your GitHub repository in Settings › Updates.'); return null; }
     if (['downloading', 'verifying', 'staging'].includes(this.state.status)) return this.state.info;
-    this.set({ status: 'checking', error: null });
+    if (this.busy) return this.state.info; this.busy = true;
+    const quiet = !!opts.quiet && !opts.manual;      // background look: no flicker, no error banners
+    if (!quiet) this.set({ status: 'checking', error: null });
     try {
       let rel;
-      try { rel = await this.json(`${this.api}/repos/${r}/releases/latest`); }
+      try {
+        // a conditional request: GitHub answers 304 (and doesn't count it against the rate limit) when nothing changed
+        const hdr = {}; if (quiet && this.etag && this.etagRepo === r && ['available', 'ready', 'uptodate'].includes(this.state.status)) hdr['If-None-Match'] = this.etag;
+        let newTag = null;
+        rel = JSON.parse((await this.get(`${this.api}/repos/${r}/releases/latest`, { headers: hdr, onHeaders: (h) => { newTag = h.etag || null; } })).toString('utf8'));
+        this.etag = newTag; this.etagRepo = r;
+      }
       catch (e) {
+        if (e.status === 304) { this.setPrefs({ lastCheck: Date.now() }); return this.state.info; }
+        if (quiet) return this.state.info;
         if (e.status === 404) throw new Error(`No published release found in ${r} yet.`);
         if (e.status === 403) throw new Error('GitHub rate limit reached. DP Clip Finder will try again later.');
         throw new Error('Couldn’t reach GitHub: ' + e.message);
@@ -108,10 +119,10 @@ class Updater {
       this.set({ status: 'available', info });
       return info;
     } catch (e) {
-      this.set({ status: 'error', error: e.message });
+      if (!quiet) this.set({ status: 'error', error: e.message });
       if (opts.manual) throw e;
       return null;
-    }
+    } finally { this.busy = false; }
   }
   // ---- install
   async install() {
@@ -153,9 +164,9 @@ class Updater {
   schedule() {
     clearInterval(this.timer);
     if (this.prefs().auto === false) return;
-    const due = Date.now() - (this.prefs().lastCheck || 0) > 30 * 60 * 1000;
-    if (due) setTimeout(() => this.check().catch(() => {}), 4000).unref();
-    this.timer = setInterval(() => { if (this.prefs().auto !== false) this.check().catch(() => {}); }, 6 * 3600 * 1000); this.timer.unref();
+    setTimeout(() => this.check({ quiet: true }).catch(() => {}), 3000).unref();
+    // every 30 seconds, quietly; when a newer release has been published the banner appears by itself
+    this.timer = setInterval(() => { if (this.prefs().auto !== false) this.check({ quiet: true }).catch(() => {}); }, 30 * 1000); this.timer.unref();
   }
 }
 module.exports = { Updater, cmp, parseV };

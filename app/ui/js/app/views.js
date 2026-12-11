@@ -171,7 +171,7 @@
         else if (st.info && st.status === "ready") { closeSettings(); CF.showUpdateCard(Object.assign({}, st.info, { current: st.current }), "ready"); }
       } })), {}),
       status,
-      row("Automatic update checks", "When the app starts and every few hours while it’s open.", autoSw),
+      row("Automatic update checks", "When the app starts and every 30 seconds while it’s open.", autoSw),
       row("Update source", "The GitHub repository the updates are published in (name/repository). Needed once.", h("div", { class: "row" }, repoIn, button({ label: "Save", class: "btn-sm", onClick: async () => { const st = await call("updateSet", { repo: repoIn.value }); toast(st.repo ? "Update source saved." : "Update source cleared.", { type: "success" }); if (st.repo) call("updateCheck", false); } })), { stack: true }));
   }
   function about() {

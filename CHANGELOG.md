@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+## [1.0.5] - 2026-12-11
+- Update checks no longer use the GitHub API, so the "rate limit reached" message is gone.
+
 ## [1.0.4] - 2026-12-11
 - The update source is built in; no GitHub name needs to be entered in Settings anymore.
 

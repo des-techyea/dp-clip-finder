@@ -23,7 +23,7 @@ class Updater {
     this.dir = opts.dir; this.payloadDir = opts.payloadDir; this.version = opts.version; this.shell = opts.shell || 1; this.dev = !!opts.dev;
     this.onState = opts.onState || (() => {});
     this.cfg = readJSON(path.join(this.payloadDir, 'update-config.json'), {});
-    this.api = ((this.dev && process.env.DPCF_GITHUB_API) || this.cfg.githubApi || 'https://api.github.com').replace(/\/+$/, '');
+    this.web = ((this.dev && process.env.DPCF_GITHUB_API) || this.cfg.githubWeb || 'https://github.com').replace(/\/+$/, '');   // plain release downloads: no API rate limit
     const pubs = (this.dev && process.env.DPCF_UPDATE_PUB) ? [process.env.DPCF_UPDATE_PUB] : (this.cfg.publicKeys || []);
     this.keys = pubs.filter(Boolean).map((k) => { try { return crypto.createPublicKey(k); } catch (e) { return null; } }).filter(Boolean);
     this.prefsFile = path.join(this.dir, 'prefs.json'); this.stateFile = path.join(this.dir, 'state.json'); this.versions = path.join(this.dir, 'versions'); this.staging = path.join(this.dir, 'staging');
@@ -83,33 +83,22 @@ class Updater {
     const quiet = !!opts.quiet && !opts.manual;      // background look: no flicker, no error banners
     if (!quiet) this.set({ status: 'checking', error: null });
     try {
-      let rel;
-      try {
-        // a conditional request: GitHub answers 304 (and doesn't count it against the rate limit) when nothing changed
-        const hdr = {}; if (quiet && this.etag && this.etagRepo === r && ['available', 'ready', 'uptodate'].includes(this.state.status)) hdr['If-None-Match'] = this.etag;
-        let newTag = null;
-        rel = JSON.parse((await this.get(`${this.api}/repos/${r}/releases/latest`, { headers: hdr, onHeaders: (h) => { newTag = h.etag || null; } })).toString('utf8'));
-        this.etag = newTag; this.etagRepo = r;
-      }
+      const web = `${this.web}/${r}/releases/latest/download`, H = { headers: { Accept: '*/*' } };
+      let text;
+      try { text = (await this.get(`${web}/update-manifest.json`, H)).toString('utf8'); }
       catch (e) {
-        if (e.status === 304) { this.setPrefs({ lastCheck: Date.now() }); return this.state.info; }
         if (quiet) return this.state.info;
         if (e.status === 404) throw new Error(`No published release found in ${r} yet.`);
-        if (e.status === 403) throw new Error('GitHub rate limit reached. DP Clip Finder will try again later.');
         throw new Error('Couldn’t reach GitHub: ' + e.message);
       }
-      const assets = rel.assets || [];
-      const man = assets.find((a) => a.name === 'update-manifest.json'), sig = assets.find((a) => a.name === 'update-manifest.json.sig');
-      if (!man || !sig) throw new Error(`Release ${rel.tag_name} has no signed update manifest.`);
-      const text = (await this.get(man.browser_download_url)).toString('utf8');
-      const sigText = (await this.get(sig.browser_download_url)).toString('utf8');
+      if (quiet && text === this.lastText && ['available', 'ready', 'uptodate'].includes(this.state.status)) { this.setPrefs({ lastCheck: Date.now() }); return this.state.info; }
+      const sigText = (await this.get(`${web}/update-manifest.json.sig`, H)).toString('utf8');
       if (!this.verify(text, sigText)) throw new Error('The update’s signature is not valid. It was ignored for your safety.');
       const m = JSON.parse(text);
       if (!m || m.schema !== 1 || m.product !== 'dp-clip-finder' || !parseV(m.version)) throw new Error('Invalid update manifest.');
-      if (!m.payload || !/^[a-f0-9]{64}$/.test(m.payload.sha256) || !(m.payload.size > 0) || !m.payload.asset) throw new Error('Invalid update manifest: payload missing.');
-      const tag = String(rel.tag_name || '').replace(/^v/, ''); if (tag && cmp(tag, m.version) !== 0) throw new Error('Release tag and signed manifest disagree; update ignored.');
-      const a = assets.find((x) => x.name === m.payload.asset); if (!a) throw new Error(`Release asset ${m.payload.asset} is missing.`);
-      const info = { version: m.version, notes: m.notes || rel.body || '', released: m.released || rel.published_at, url: rel.html_url, manifest: m, payloadUrl: a.browser_download_url, minShell: m.minShell || 1 };
+      if (!m.payload || !/^[a-f0-9]{64}$/.test(m.payload.sha256) || !(m.payload.size > 0) || !/^[\w.-]+$/.test(m.payload.asset || '')) throw new Error('Invalid update manifest: payload missing.');
+      this.lastText = text;
+      const info = { version: m.version, notes: m.notes || '', released: m.released, url: `${this.web}/${r}/releases/tag/v${m.version}`, manifest: m, payloadUrl: `${this.web}/${r}/releases/download/v${m.version}/${m.payload.asset}`, minShell: m.minShell || 1 };
       this.setPrefs({ lastCheck: Date.now() });
       const st = readJSON(this.stateFile, {});
       if (cmp(m.version, this.version) <= 0) { this.set({ status: 'uptodate', info: null }); return null; }

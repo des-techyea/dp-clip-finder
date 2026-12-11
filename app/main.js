@@ -166,7 +166,11 @@ function start() {
 if (!app.requestSingleInstanceLock()) app.quit();
 else {
   app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
-  app.whenReady().then(() => { menu(); start(); });
+  app.whenReady().then(() => {
+    // the Dock icon is set from the app itself, so a new logo arrives with an update
+    if (MAC && app.dock) { try { app.dock.setIcon(nativeImage.createFromPath(path.join(__dirname, 'ui', 'dock.png'))); } catch (e) { /* keep the built-in icon */ } }
+    menu(); start();
+  });
   app.on('window-all-closed', () => app.quit());
   app.on('will-quit', () => { try { finder && finder.close(); } catch (e) { /* closing anyway */ } });
 }
